@@ -1,0 +1,22 @@
+---
+- name: Create user with variables and show info
+  hosts: all
+  become: true
+
+  # ⚠️ Remove hardcoded vars from here
+  # vars:
+  #   username: default_user
+  #   comment: "User created using variables in playbook"
+
+  tasks:
+    - name: Create user on each node
+      ansible.builtin.user:
+        name: "{{ username }}"
+        comment: "{{ comment }}"
+        state: present
+        create_home: yes
+
+    - name: Display created user info
+      ansible.builtin.debug:
+        msg: "User '{{ username }}' created with comment: '{{ comment }}'"
+

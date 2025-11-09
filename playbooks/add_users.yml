@@ -1,0 +1,29 @@
+---
+- name: Add multiple users on all managed nodes
+  hosts: all
+  become: true
+
+  vars:
+    user_list:
+      - alice
+      - bob
+      - charlie
+
+  tasks:
+    - name: Create users with home directories
+      ansible.builtin.user:
+        name: "{{ item }}"
+        state: present
+        create_home: yes
+        shell: /bin/bash
+      loop: "{{ user_list }}"
+
+    - name: Verify created users
+      ansible.builtin.command: id {{ item }}
+      loop: "{{ user_list }}"
+      register: user_check
+      ignore_errors: yes
+
+    - name: Display user creation results
+      ansible.builtin.debug:
+        var: user_check.results

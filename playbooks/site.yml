@@ -1,0 +1,12 @@
+---
+- name: Configure Debian-based web servers
+  hosts: debian
+  become: true
+  roles:
+    - apache
+
+- name: Configure RedHat-based web servers
+  hosts: redhat
+  become: true
+  roles:
+    - httpd

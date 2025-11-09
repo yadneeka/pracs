@@ -1,0 +1,167 @@
+---
+# =============================================================
+#  Set C - Task 1
+#  Deploy Tooplate website on Debian (Nginx) and RedHat (Apache)
+#  Works with local ZIP file stored on control node.
+#  Includes cleanup and idempotent handlers.
+# =============================================================
+
+- name: Deploy Tooplate website and ensure webserver is serving it
+  hosts: all
+  become: true
+  vars:
+    tmp_dir: /tmp/tooplate_deploy
+    dest_root_debian: /var/www/html
+    dest_root_redhat: /var/www/html
+
+  tasks:
+    # ---------------------------------------------------------
+    # 1. Install the webserver package depending on OS family
+    # ---------------------------------------------------------
+    - name: Install web server on Debian systems (Nginx)
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+      notify: restart webserver
+
+    - name: Install web server on RedHat systems (Apache)
+      ansible.builtin.yum:
+        name: httpd
+        state: present
+      when: ansible_os_family == "RedHat"
+      notify: restart webserver
+
+    # ---------------------------------------------------------
+    # 2. Ensure web root directories exist and have proper ownership
+    # ---------------------------------------------------------
+    - name: Ensure web root exists on Debian
+      ansible.builtin.file:
+        path: "{{ dest_root_debian }}"
+        state: directory
+        owner: www-data
+        group: www-data
+        mode: '0755'
+      when: ansible_os_family == "Debian"
+
+    - name: Ensure web root exists on RedHat
+      ansible.builtin.file:
+        path: "{{ dest_root_redhat }}"
+        state: directory
+        owner: apache
+        group: apache
+        mode: '0755'
+      when: ansible_os_family == "RedHat"
+
+    # ---------------------------------------------------------
+    # 3. Cleanup old files before deployment (idempotent)
+    # ---------------------------------------------------------
+    - name: Remove old web content before deploying new version
+      ansible.builtin.file:
+        path: "{{ dest_root_redhat if ansible_os_family == 'RedHat' else dest_root_debian }}"
+        state: absent
+
+    - name: Recreate web root directory
+      ansible.builtin.file:
+        path: "{{ dest_root_redhat if ansible_os_family == 'RedHat' else dest_root_debian }}"
+        state: directory
+        mode: '0755'
+
+    # ---------------------------------------------------------
+    # 4. Prepare temporary directory and copy ZIP from control node
+    # ---------------------------------------------------------
+    - name: Create temporary working directory
+      ansible.builtin.file:
+        path: "{{ tmp_dir }}"
+        state: directory
+        mode: '0755'
+
+    - name: Copy Tooplate zip from control node to managed nodes
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../2143_inner_peace.zip"
+        dest: "{{ tmp_dir }}/site.zip"
+        mode: '0644'
+
+    # ---------------------------------------------------------
+    # 5. Install unzip if not present
+    # ---------------------------------------------------------
+    - name: Install unzip on Debian
+      ansible.builtin.apt:
+        name: unzip
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Install unzip on RedHat
+      ansible.builtin.yum:
+        name: unzip
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    # ---------------------------------------------------------
+    # 6. Unarchive the Tooplate zip into the web root
+    # ---------------------------------------------------------
+    - name: Unarchive site into web root (Debian)
+      ansible.builtin.unarchive:
+        src: "{{ tmp_dir }}/site.zip"
+        dest: "{{ dest_root_debian }}"
+        remote_src: yes
+        mode: '0755'
+      when: ansible_os_family == "Debian"
+      notify: restart webserver
+
+    - name: Unarchive site into web root (RedHat)
+      ansible.builtin.unarchive:
+        src: "{{ tmp_dir }}/site.zip"
+        dest: "{{ dest_root_redhat }}"
+        remote_src: yes
+        mode: '0755'
+      when: ansible_os_family == "RedHat"
+      notify: restart webserver
+
+    # ---------------------------------------------------------
+    # 7. Set correct ownership recursively for web content
+    # ---------------------------------------------------------
+    - name: Set ownership on Debian web files
+      ansible.builtin.file:
+        path: "{{ dest_root_debian }}"
+        recurse: yes
+        owner: www-data
+        group: www-data
+      when: ansible_os_family == "Debian"
+
+    - name: Set ownership on RedHat web files
+      ansible.builtin.file:
+        path: "{{ dest_root_redhat }}"
+        recurse: yes
+        owner: apache
+        group: apache
+      when: ansible_os_family == "RedHat"
+
+    # ---------------------------------------------------------
+    # 8. Ensure web services are enabled and running
+    # ---------------------------------------------------------
+    - name: Ensure Nginx is running on Debian
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Ensure Apache is running on RedHat
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: yes
+      when: ansible_os_family == "RedHat"
+
+  handlers:
+    # ---------------------------------------------------------
+    # Handlers restart web services only when changes occur
+    # ---------------------------------------------------------
+    - name: restart webserver
+      ansible.builtin.service:
+        name: "{{ 'nginx' if ansible_os_family == 'Debian' else 'httpd' }}"
+        state: restarted
+

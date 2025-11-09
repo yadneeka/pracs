@@ -1,0 +1,17 @@
+---
+# tasks file for roles/httpd
+- name: Install httpd (RedHat)
+  yum:
+    name: httpd
+    state: present
+
+- name: Ensure httpd service is running
+  service:
+    name: httpd
+    state: started
+    enabled: true
+
+- name: Deploy custom index.html (RedHat)
+  template:
+    src: index.html.j2
+    dest: /var/www/html/index.html

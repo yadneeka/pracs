@@ -1,0 +1,66 @@
+---
+- name: Deploy and configure chrony time service idempotently
+  hosts: all
+  become: true
+  vars:
+    chrony_conf_path: /etc/chrony/chrony.conf
+    # example NTP servers (change if your environment requires specific ones)
+    ntp_servers:
+      - "0.pool.ntp.org iburst"
+      - "1.pool.ntp.org iburst"
+      - "2.pool.ntp.org iburst"
+
+  tasks:
+    - name: Install chrony on Debian
+      ansible.builtin.apt:
+        name: chrony
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+      notify: restart chrony
+
+    - name: Install chrony on RedHat
+      ansible.builtin.yum:
+        name: chrony
+        state: present
+      when: ansible_os_family == "RedHat"
+      notify: restart chrony
+
+    - name: Deploy chrony configuration from template
+      ansible.builtin.template:
+        src: chrony.conf.j2
+        dest: "{{ chrony_conf_path }}"
+        owner: root
+        group: root
+        mode: '0644'
+      notify: restart chrony
+
+    - name: Ensure chrony service is running and enabled
+      ansible.builtin.service:
+        name: chronyd
+        state: started
+        enabled: yes
+      when: ansible_os_family == "RedHat"
+
+    - name: Ensure chrony service is running and enabled (Debian)
+      ansible.builtin.service:
+        name: chrony
+        state: started
+        enabled: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Show chrony tracking (safe check; ignore errors)
+      ansible.builtin.command: chronyc tracking
+      register: chrony_tracking
+      failed_when: false
+      changed_when: false
+
+    - name: Display chrony status short
+      ansible.builtin.debug:
+        var: chrony_tracking.stdout_lines
+
+  handlers:
+    - name: restart chrony
+      ansible.builtin.service:
+        name: "{{ 'chrony' if ansible_os_family == 'Debian' else 'chronyd' }}"
+        state: restarted

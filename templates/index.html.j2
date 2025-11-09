@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Welcome to {{ ansible_hostname }}</title>
+  </head>
+  <body>
+    <h1>Server Information</h1>
+    <p>Hostname: <strong>{{ ansible_hostname }}</strong></p>
+    <p>IP Address: <strong>{{ ansible_default_ipv4.address }}</strong></p>
+    <p>Deployed by Ansible using Jinja2 Template</p>
+  </body>
+</html>

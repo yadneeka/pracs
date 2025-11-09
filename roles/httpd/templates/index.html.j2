@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>HTTPD Server - {{ ansible_hostname }}</title>
+  </head>
+  <body>
+    <h1>Red Hat Family Server</h1>
+    <p>Hostname: <strong>{{ ansible_hostname }}</strong></p>
+    <p>IP Address: <strong>{{ ansible_default_ipv4.address }}</strong></p>
+    <p>Served by Ansible Role: httpd</p>
+  </body>
+</html>

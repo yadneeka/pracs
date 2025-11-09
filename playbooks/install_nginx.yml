@@ -1,0 +1,31 @@
+---
+- name: Install and start Nginx/HTTPD web servers
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install Nginx on Debian family
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Install httpd on RedHat family
+      ansible.builtin.yum:
+        name: httpd
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: Start and enable Nginx (Debian)
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Start and enable httpd (RedHat)
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: yes
+      when: ansible_os_family == "RedHat"

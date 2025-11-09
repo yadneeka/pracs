@@ -1,0 +1,31 @@
+---
+- name: Update package manager and install Java
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Update APT cache (Debian family)
+      ansible.builtin.apt:
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Install Java on Debian family
+      ansible.builtin.apt:
+        name: openjdk-11-jdk
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Install Java on RedHat family
+      ansible.builtin.yum:
+        name: java-11-openjdk
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: Verify Java version
+      ansible.builtin.command: java -version
+      register: java_version
+      ignore_errors: yes
+
+    - name: Display Java version
+      ansible.builtin.debug:
+        var: java_version.stderr_lines

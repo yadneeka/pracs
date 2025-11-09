@@ -1,0 +1,24 @@
+---
+- name: Deploy custom nginx configuration file
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Copy nginx.conf template to target
+      ansible.builtin.template:
+        src: ../templates/nginx.conf.j2
+        dest: /etc/nginx/sites-available/example.com.conf
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Enable new site configuration
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/example.com.conf
+        dest: /etc/nginx/sites-enabled/example.com.conf
+        state: link
+
+    - name: Restart Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
