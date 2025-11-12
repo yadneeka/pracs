@@ -1,0 +1,64 @@
+I → Install apache2 on Debian System
+ansible debian -m ansible.builtin.apt -a "name=apache2 state=present update_cache=yes" --become
+
+🧩 II → Install httpd on Red Hat System
+ansible redhat -m ansible.builtin.yum -a "name=httpd state=present" --become
+
+🧩 III → Use copy module
+
+Copy a local file from control → managed nodes:
+
+echo "Welcome to Ansible Exam" > welcome.txt
+ansible all -m ansible.builtin.copy -a "src=welcome.txt dest=/tmp/welcome.txt mode=0644" --become
+
+
+Verify:
+
+ansible all -a "cat /tmp/welcome.txt"
+
+🧩 IV → Use file module
+
+Create a directory on all nodes:
+
+ansible all -m ansible.builtin.file -a "path=/tmp/demo_dir state=directory mode=0755" --become
+
+
+Check:
+
+ansible all -a "ls -ld /tmp/demo_dir"
+
+🧩 V → Use service module
+
+Start and enable web servers:
+
+ansible debian -m ansible.builtin.service -a "name=apache2 state=started enabled=yes" --become
+ansible redhat -m ansible.builtin.service -a "name=httpd state=started enabled=yes" --become
+
+🧩 VI → Use apt module
+
+Upgrade packages on Debian:
+
+ansible debian -m ansible.builtin.apt -a "upgrade=dist update_cache=yes" --become
+
+🧩 VII → Use yum module
+
+Upgrade packages on Red Hat:
+
+ansible redhat -m ansible.builtin.yum -a "name=* state=latest" --become
+
+🧩 VIII → Use user module
+
+Create a new user with home directory:
+
+ansible all -m ansible.builtin.user -a "name=examuser state=present create_home=yes" --become
+
+
+Verify:
+
+ansible all -a "id examuser"
+
+🧩 IX → Use setup module
+
+Display system facts (OS, IP, CPU, etc.):
+
+ansible all -m ansible.builtin.setup | head -20
